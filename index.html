@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070a14">
+<meta name="description" content="ШПИОН — вечеринковая игра на одном телефоне. Тайные роли, секретное слово, один предатель среди своих.">
+<title>ШПИОН · игра на одном телефоне</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;900&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ============ ПАЛИТРА / БАЗА ============ */
+:root{
+  --ink:#070a14; --ink2:#0c101f; --panel:#11162a; --panel2:#171e38;
+  --line:rgba(154,163,192,.16); --line2:rgba(154,163,192,.28);
+  --red:#ff2e4d; --red2:#c81e3c; --magenta:#ff4d8d;
+  --amber:#ffb020; --green:#2fe6a7; --cyan:#37c8ff; --indigo:#5b6cff;
+  --text:#f2ecdf; --dim:#9aa3c0; --dim2:#6b7494;
+  --disp:'Unbounded',system-ui,sans-serif;
+  --body:'Manrope',system-ui,'Segoe UI',sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,'Courier New',monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scrollbar-color:var(--red) var(--ink);scrollbar-width:thin}
+body{
+  min-height:100vh;min-height:100dvh;background:var(--ink);color:var(--text);
+  font-family:var(--body);font-size:15px;line-height:1.5;overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:var(--red);color:#fff}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:var(--ink)}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--red),var(--amber));border-radius:8px;border:2px solid var(--ink)}
+::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,var(--magenta),var(--amber))}
+.scrolly::-webkit-scrollbar{width:8px}
+button{font-family:inherit;color:inherit;background:none;border:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:disabled{opacity:.38;cursor:not-allowed}
+input{font-family:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px;border-radius:6px}
+.hidden{display:none!important}
+.ic{width:20px;height:20px;flex:none;display:block}
+
+/* ============ ФОНОВЫЕ СЛОИ ============ */
+.bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.blob{position:absolute;border-radius:50%;filter:blur(80px);opacity:.5}
+.b1{width:52vw;height:52vw;min-width:340px;min-height:340px;left:-12vw;top:-14vh;background:radial-gradient(circle,rgba(255,46,77,.55),rgba(200,30,60,.12) 70%);animation:drift1 26s ease-in-out infinite alternate}
+.b2{width:56vw;height:56vw;min-width:360px;min-height:360px;right:-16vw;top:22vh;background:radial-gradient(circle,rgba(91,108,255,.5),rgba(55,200,255,.08) 70%);animation:drift2 34s ease-in-out infinite alternate}
+.b3{width:38vw;height:38vw;min-width:260px;min-height:260px;left:8vw;bottom:-16vh;background:radial-gradient(circle,rgba(255,176,32,.32),rgba(255,77,141,.08) 70%);animation:drift3 42s ease-in-out infinite alternate}
+@keyframes drift1{to{transform:translate(9vw,7vh) scale(1.18)}}
+@keyframes drift2{to{transform:translate(-8vw,-9vh) scale(1.12)}}
+@keyframes drift3{to{transform:translate(10vw,-6vh) scale(1.22)}}
+.dots{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5;
+  background-image:radial-gradient(rgba(154,163,192,.12) 1px,transparent 1.4px);background-size:26px 26px}
+.vignette{position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(120% 90% at 50% 8%,transparent 42%,rgba(4,6,12,.78) 100%)}
+.grain{position:fixed;inset:-40px;z-index:40;pointer-events:none;opacity:.055;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E")}
+.side-note{position:fixed;top:50%;z-index:2;font:500 10px/1 var(--mono);letter-spacing:.42em;color:var(--dim2);opacity:.55;writing-mode:vertical-rl;pointer-events:none;display:none}
+.side-note.l{left:22px;transform:translateY(-50%) rotate(180deg)}
+.side-note.r{right:22px;transform:translateY(-50%)}
+@media(min-width:1060px){.side-note{display:block}}
+
+/* ============ ШАПКА ============ */
+.appbar{position:fixed;top:0;left:0;right:0;z-index:50;
+  padding-top:env(safe-area-inset-top);
+  background:rgba(7,10,20,.74);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);
+  border-bottom:1px solid var(--line)}
+.appbar .row{max-width:560px;margin:0 auto;height:60px;display:flex;align-items:center;gap:8px;padding:0 16px}
+.brand{display:flex;align-items:center;gap:9px;user-select:none}
+.brand .mark{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:#fff;
+  background:linear-gradient(135deg,var(--red),var(--magenta) 60%,var(--red2));
+  box-shadow:0 4px 18px rgba(255,46,77,.4)}
+.brand .mark svg{width:19px;height:21px}
+.brand b{font:700 15px var(--disp);letter-spacing:.16em}
+.phase{font:700 9px var(--mono);letter-spacing:.18em;color:var(--amber);
+  border:1px solid rgba(255,176,32,.4);border-radius:99px;padding:5px 9px;white-space:nowrap;
+  background:rgba(255,176,32,.07)}
+.spacer{flex:1}
+.iconbtn{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--dim);
+  border:1px solid var(--line);background:rgba(23,30,56,.5);transition:.18s}
+.iconbtn:hover{color:var(--text);border-color:var(--line2);transform:translateY(-1px)}
+.iconbtn:active{transform:scale(.93)}
+.iconbtn.off{color:var(--red);border-color:rgba(255,46,77,.4)}
+@media(max-width:374px){.phase{display:none}.appbar .row{gap:6px}.iconbtn{width:37px;height:37px}}
+
+/* ============ КАРКАС ============ */
+main{position:relative;z-index:2;padding:calc(76px + env(safe-area-inset-top)) 0 calc(48px + env(safe-area-inset-bottom))}
+.wrap{max-width:560px;margin:0 auto;padding:0 18px}
+.in{animation:rise .5s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--d,0)*70ms)}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.kicker{font:700 10px var(--mono);letter-spacing:.3em;color:var(--dim);text-transform:uppercase;display:flex;align-items:center;gap:8px}
+.kicker::before{content:"";width:18px;height:2px;background:linear-gradient(90deg,var(--red),var(--amber));border-radius:2px}
+h1{font:900 clamp(27px,8.4vw,42px)/1.12 var(--disp);letter-spacing:-.01em;margin:10px 0 8px}
+h1 em{font-style:normal;color:var(--red);text-shadow:0 0 26px rgba(255,46,77,.55)}
+h2{font:900 clamp(21px,6.4vw,30px)/1.18 var(--disp);margin:8px 0 4px;overflow-wrap:anywhere}
+.sub{color:var(--dim);font-size:14px;max-width:44ch}
+.mono-note{font:500 10.5px var(--mono);letter-spacing:.14em;color:var(--dim2);text-transform:uppercase}
+
+/* ============ ПАНЕЛИ / ДОСЬЕ ============ */
+.panel{position:relative;border-radius:18px;padding:18px;margin-top:16px;
+  border:1px solid transparent;
+  background:linear-gradient(var(--panel),var(--panel)) padding-box,
+    linear-gradient(135deg,rgba(255,46,77,.45),rgba(91,108,255,.3) 45%,rgba(255,176,32,.4)) border-box;
+  box-shadow:0 18px 50px rgba(3,5,12,.5)}
+.panel.flat{background:var(--panel);border:1px solid var(--line)}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.stamp{display:inline-block;font:700 11px var(--mono);letter-spacing:.22em;text-transform:uppercase;
+  border:2.5px solid currentColor;border-radius:6px;padding:6px 11px;transform:rotate(-7deg);
+  outline:1px solid currentColor;outline-offset:2.5px;user-select:none}
+.stamp.red{color:var(--red)} .stamp.green{color:var(--green)} .stamp.amber{color:var(--amber)}
+.stamp.mini{font-size:8.5px;padding:4px 8px;letter-spacing:.18em}
+.stamp-in{animation:stampIn .5s cubic-bezier(.2,1.4,.3,1) both}
+@keyframes stampIn{from{opacity:0;transform:rotate(-16deg) scale(2.1)}to{opacity:1;transform:rotate(-7deg) scale(1)}}
+
+/* ============ КНОПКИ ============ */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  font:700 12.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;
+  padding:16px 22px;border-radius:14px;border:1px solid transparent;user-select:none;
+  transition:transform .15s,box-shadow .2s,filter .2s;min-height:52px}
+.btn:active{transform:scale(.965)}
+.btn.block{width:100%}
+.btn.primary{color:#fff;background:linear-gradient(135deg,var(--red),var(--magenta) 58%,var(--red2));
+  box-shadow:0 10px 32px rgba(255,46,77,.35),inset 0 1px 0 rgba(255,255,255,.22)}
+.btn.primary:hover{filter:brightness(1.1);box-shadow:0 12px 40px rgba(255,46,77,.5)}
+.btn.green{color:#04281b;background:linear-gradient(135deg,var(--green),#37c8a0 60%,#1fb98a);
+  box-shadow:0 10px 32px rgba(47,230,167,.28),inset 0 1px 0 rgba(255,255,255,.3)}
+.btn.green:hover{filter:brightness(1.07)}
+.btn.amber{color:#2b1a00;background:linear-gradient(135deg,var(--amber),#ffcf5e 60%,#e89a00);
+  box-shadow:0 10px 30px rgba(255,176,32,.28)}
+.btn.ghost{color:var(--text);border-color:var(--line2);background:rgba(23,30,56,.45)}
+.btn.ghost:hover{border-color:var(--dim);background:rgba(23,30,56,.8)}
+.btn.danger-ghost{color:var(--red);border-color:rgba(255,46,77,.45);background:rgba(255,46,77,.06)}
+.btn.danger-ghost:hover{background:rgba(255,46,77,.14)}
+.btn.sm{padding:11px 15px;min-height:42px;font-size:11px}
+.cta-note{font:500 10.5px var(--mono);letter-spacing:.14em;color:var(--dim2);text-align:center;margin-top:10px;text-transform:uppercase}
+.btnrow{display:flex;gap:10px;margin-top:14px}
+.btnrow .btn{flex:1}
+
+/* ============ СТЕППЕРЫ ============ */
+.step-row{display:flex;align-items:center;gap:12px;padding:13px 12px;border-radius:14px;
+  background:var(--panel2);border:1px solid var(--line);margin-bottom:10px}
+.step-row .who{flex:1;min-width:0}
+.step-row .who .t{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px}
+.step-row .who .d{font-size:11.5px;color:var(--dim);margin-top:2px}
+.step-row.civ .who .t{color:var(--green)} .step-row.spy .who .t{color:var(--red)}
+.step-ctrl{display:flex;align-items:center;gap:8px}
+.stepbtn{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;border:1px solid var(--line2);
+  background:rgba(7,10,20,.5);transition:.15s;color:var(--text)}
+.stepbtn:hover{border-color:var(--dim)}
+.stepbtn:active{transform:scale(.9)}
+.step-row.civ .stepbtn:hover{border-color:var(--green);color:var(--green)}
+.step-row.spy .stepbtn:hover{border-color:var(--red);color:var(--red)}
+.stepnum{font:900 30px var(--disp);min-width:44px;text-align:center;font-variant-numeric:tabular-nums}
+.step-row.civ .stepnum{color:var(--green);text-shadow:0 0 20px rgba(47,230,167,.4)}
+.step-row.spy .stepnum{color:var(--red);text-shadow:0 0 20px rgba(255,46,77,.4)}
+.shake{animation:shake .4s}
+@keyframes shake{0%,100%{transform:none}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.sumline{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin-top:12px;font-size:13px;color:var(--dim)}
+.sumline b{font:900 19px var(--disp);color:var(--text)}
+.sumline .g{color:var(--green);font-weight:700}.sumline .r{color:var(--red);font-weight:700}
+.hintline{font-size:11.5px;color:var(--dim2);margin-top:6px;display:flex;gap:6px;align-items:center}
+.hintline .ic{width:14px;height:14px;color:var(--amber)}
+
+/* ============ ИМЕНА ============ */
+.names{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:212px;overflow-y:auto;padding-right:4px}
+@media(max-width:359px){.names{grid-template-columns:1fr}}
+.namefield{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:0 10px;transition:border-color .15s}
+.namefield:focus-within{border-color:var(--cyan)}
+.namefield span{font:700 10px var(--mono);color:var(--dim2);flex:none}
+.namefield input{flex:1;min-width:0;background:none;border:none;outline:none;padding:11px 0;font-size:13.5px;font-weight:600;color:var(--text)}
+.namefield input::placeholder{color:var(--dim2);font-weight:500}
+.sect-label{font:700 10px var(--mono);letter-spacing:.24em;color:var(--dim);text-transform:uppercase;margin:20px 0 10px;display:flex;align-items:baseline;gap:8px}
+.sect-label small{letter-spacing:.06em;color:var(--dim2);font-weight:500;text-transform:none}
+
+/* ============ ЧИПЫ / ПЕРЕКЛЮЧАТЕЛЬ ============ */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:600 12.5px var(--body);padding:10px 14px;border-radius:99px;border:1px solid var(--line2);
+  background:rgba(23,30,56,.5);color:var(--dim);transition:.15s;display:inline-flex;align-items:center;gap:6px;min-height:40px}
+.chip:hover{color:var(--text);border-color:var(--dim)}
+.chip.on{color:#2b1a00;background:linear-gradient(135deg,var(--amber),#ffcf5e);border-color:transparent;font-weight:800;
+  box-shadow:0 6px 20px rgba(255,176,32,.3)}
+.chips.off{opacity:.32;pointer-events:none;filter:saturate(.3)}
+.switchrow{display:flex;align-items:center;gap:12px;padding:13px 12px;border-radius:14px;background:var(--panel2);border:1px solid var(--line)}
+.switchrow .txt{flex:1}
+.switchrow .txt b{font-size:14.5px;font-weight:800;display:block}
+.switchrow .txt small{font-size:11.5px;color:var(--dim)}
+.switch{width:56px;height:32px;border-radius:99px;background:rgba(7,10,20,.7);border:1px solid var(--line2);position:relative;transition:.2s;flex:none}
+.switch i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--dim);transition:.22s cubic-bezier(.2,.9,.3,1.3)}
+.switch.on{background:linear-gradient(135deg,rgba(47,230,167,.25),rgba(55,200,255,.2));border-color:var(--green)}
+.switch.on i{left:27px;background:var(--green);box-shadow:0 0 14px rgba(47,230,167,.7)}
+
+/* ============ РАЗДАЧА / КАРТА ============ */
+.segs{display:flex;gap:3px;margin:14px 0 16px}
+.seg{flex:1;height:5px;border-radius:3px;background:rgba(154,163,192,.15)}
+.seg.done{background:linear-gradient(90deg,var(--red),var(--amber))}
+.seg.cur{background:var(--cyan);animation:segPulse 1.2s ease-in-out infinite}
+@keyframes segPulse{50%{opacity:.35}}
+.passname{font:900 clamp(26px,9vw,42px)/1.1 var(--disp);overflow-wrap:anywhere;margin:2px 0 4px}
+.flipcard{display:block;width:100%;height:min(52vh,420px);min-height:330px;perspective:1300px;margin-top:14px;user-select:none;-webkit-user-select:none}
+.flip-inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .65s cubic-bezier(.25,.8,.25,1)}
+.flipcard.flipped .flip-inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:20px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px 20px;text-align:center;overflow:hidden}
+.face.back{border:1px solid transparent;
+  background:linear-gradient(160deg,#141a33,#0d1226 60%,#131024) padding-box,
+    linear-gradient(150deg,rgba(55,200,255,.5),rgba(91,108,255,.25) 50%,rgba(255,46,77,.5)) border-box;
+  box-shadow:0 22px 60px rgba(3,5,12,.6)}
+.face.front{transform:rotateY(180deg)}
+.face.front.civ{border:1px solid rgba(47,230,167,.5);
+  background:linear-gradient(165deg,#0f2233,#0c1a2a 55%,#102030);
+  box-shadow:0 22px 60px rgba(3,5,12,.6),0 0 44px rgba(47,230,167,.14) inset}
+.face.front.spy{border:1px solid rgba(255,46,77,.6);
+  background:linear-gradient(165deg,#2a0f1c,#1a0b18 55%,#240d16);
+  animation:spyPulse 2.2s ease-in-out infinite}
+@keyframes spyPulse{50%{box-shadow:0 22px 60px rgba(3,5,12,.6),0 0 60px rgba(255,46,77,.3) inset}}
+.face .fp{width:118px;height:130px;color:var(--cyan);opacity:.9;filter:drop-shadow(0 0 14px rgba(55,200,255,.45))}
+.face .fp.red{color:var(--red);filter:drop-shadow(0 0 14px rgba(255,46,77,.5))}
+.scan{position:absolute;left:9%;right:9%;height:2px;border-radius:2px;
+  background:linear-gradient(90deg,transparent,var(--cyan),transparent);box-shadow:0 0 14px var(--cyan);
+  animation:scan 2.7s ease-in-out infinite;opacity:.75}
+@keyframes scan{0%,100%{top:14%}50%{top:84%}}
+.c{position:absolute;width:16px;height:16px;border-color:var(--line2);border-style:solid;border-width:0}
+.c.tl{top:10px;left:10px;border-top-width:2px;border-left-width:2px;border-top-left-radius:6px}
+.c.tr{top:10px;right:10px;border-top-width:2px;border-right-width:2px;border-top-right-radius:6px}
+.c.bl{bottom:10px;left:10px;border-bottom-width:2px;border-left-width:2px;border-bottom-left-radius:6px}
+.c.br{bottom:10px;right:10px;border-bottom-width:2px;border-right-width:2px;border-bottom-right-radius:6px}
+.tapline{font:700 10.5px var(--mono);letter-spacing:.26em;color:var(--cyan);text-transform:uppercase;animation:tapBlink 1.8s ease-in-out infinite}
+@keyframes tapBlink{50%{opacity:.4}}
+.roleword-label{font:700 10px var(--mono);letter-spacing:.3em;color:var(--dim);text-transform:uppercase}
+.roleword{font:900 clamp(24px,7.2vw,38px)/1.12 var(--disp);color:var(--amber);
+  text-shadow:0 0 30px rgba(255,176,32,.5);overflow-wrap:anywhere;max-width:100%}
+.roletitle{font:900 clamp(24px,7.4vw,38px)/1.1 var(--disp);overflow-wrap:anywhere}
+.face.front.spy .roletitle{color:var(--red);text-shadow:0 0 30px rgba(255,46,77,.6)}
+.rolehint{font-size:12.5px;color:var(--dim);max-width:30ch}
+.catchip{font:600 11px var(--mono);letter-spacing:.1em;color:var(--cyan);border:1px solid rgba(55,200,255,.4);
+  padding:5px 11px;border-radius:99px;background:rgba(55,200,255,.07)}
+.deal-actions{opacity:0;transform:translateY(10px);pointer-events:none;transition:.3s;margin-top:16px}
+.deal-actions.show{opacity:1;transform:none;pointer-events:auto}
+.pass-hint{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:16px;
+  font:500 11px var(--mono);letter-spacing:.1em;color:var(--dim2);text-transform:uppercase;transition:.25s;text-align:center}
+.pass-hint .ic{width:16px;height:16px;color:var(--amber)}
+.pass-hint.hide{opacity:0}
+
+/* ============ ОБСУЖДЕНИЕ / ТАЙМЕР ============ */
+.timerbox{position:relative;width:min(72vw,268px);margin:18px auto 6px}
+.timerbox svg{width:100%;height:auto;display:block}
+.ring-deco{transform-origin:120px 120px;animation:spin 46s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.timer-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+.timetext{font:900 clamp(34px,11vw,46px)/1 var(--disp);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.tstate{font:700 8.5px var(--mono);letter-spacing:.24em;color:var(--dim);text-transform:uppercase}
+.timerbox[data-state="warn"] .timetext{color:var(--amber)}
+.timerbox[data-state="danger"] .timetext{color:var(--red);animation:tpulse .9s ease-in-out infinite}
+@keyframes tpulse{50%{transform:scale(1.06);text-shadow:0 0 26px rgba(255,46,77,.7)}}
+.timer-ctrl{display:flex;justify-content:center;gap:10px;margin:10px 0 4px}
+.timer-ctrl .iconbtn{width:52px;height:52px;border-radius:15px;color:var(--text)}
+.pubchip{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px auto 0;
+  font:600 12px var(--mono);letter-spacing:.08em;color:var(--cyan);
+  border:1px dashed rgba(55,200,255,.45);border-radius:12px;padding:10px 14px;background:rgba(55,200,255,.05);text-align:center}
+.promptcard{margin-top:14px;padding:16px;border-radius:15px;background:var(--panel);border:1px solid var(--line);
+  display:flex;align-items:center;gap:12px}
+.promptcard .pt{flex:1;min-width:0}
+.promptcard .pt .mono-note{margin-bottom:5px;color:var(--amber)}
+#promptText{font-size:15.5px;font-weight:700;transition:.18s;line-height:1.35}
+#promptText.swap{opacity:0;transform:translateY(5px)}
+.aliveinfo{text-align:center;font:600 11px var(--mono);letter-spacing:.14em;color:var(--dim);text-transform:uppercase;margin-top:4px}
+.aliveinfo b{color:var(--text)} .aliveinfo .r{color:var(--red)}
+
+/* ============ ГОЛОСОВАНИЕ ============ */
+.votegrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.vote-card{position:relative;text-align:left;padding:14px;border-radius:15px;background:var(--panel);
+  border:1px solid var(--line);transition:.15s;user-select:none;min-height:74px}
+.vote-card:hover{border-color:var(--line2);transform:translateY(-2px)}
+.vote-card .n{font:700 9.5px var(--mono);letter-spacing:.2em;color:var(--dim2)}
+.vote-card .nm{font-weight:800;font-size:15px;margin-top:4px;overflow-wrap:anywhere;line-height:1.25}
+.vote-card .tick{position:absolute;top:10px;right:10px;width:22px;height:22px;border-radius:50%;
+  display:grid;place-items:center;background:var(--red);color:#fff;opacity:0;transform:scale(.4);transition:.18s}
+.vote-card .tick .ic{width:13px;height:13px}
+.vote-card.selected{border-color:var(--red);background:linear-gradient(160deg,rgba(255,46,77,.14),var(--panel));
+  box-shadow:0 0 0 1px var(--red),0 8px 28px rgba(255,46,77,.25)}
+.vote-card.selected .tick{opacity:1;transform:scale(1)}
+.exline{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:14px}
+.exchip{font:600 11px var(--mono);padding:6px 10px;border-radius:99px;border:1px solid var(--line2);color:var(--dim);text-decoration:line-through}
+.exchip.spy{color:var(--red);border-color:rgba(255,46,77,.4)}
+.exchip.civ{color:var(--green);border-color:rgba(47,230,167,.35)}
+
+/* ============ ВЕРДИКТ ============ */
+.verdict{margin-top:18px;padding:34px 22px;border-radius:20px;text-align:center;position:relative;overflow:hidden;
+  background:linear-gradient(165deg,#141a33,#0d1226);border:1px solid var(--line2)}
+.verdict .who-out{font:900 clamp(26px,8.6vw,40px)/1.1 var(--disp);overflow-wrap:anywhere;margin:8px 0 20px}
+.vstamp{display:inline-block;font:700 clamp(17px,5.4vw,23px) var(--mono);letter-spacing:.26em;text-transform:uppercase;
+  border:3.5px solid currentColor;border-radius:8px;padding:11px 20px;outline:1.5px solid currentColor;outline-offset:4px;
+  opacity:0;transform:rotate(-16deg) scale(2.3);transition:.45s cubic-bezier(.2,1.5,.3,1)}
+.vstamp.stamped{opacity:1;transform:rotate(-7deg) scale(1)}
+.vstamp.spy{color:var(--red);text-shadow:0 0 24px rgba(255,46,77,.6)}
+.vstamp.civ{color:var(--green);text-shadow:0 0 24px rgba(47,230,167,.6)}
+.vline{margin-top:22px;font-size:14px;color:var(--dim);opacity:0;transform:translateY(8px);transition:.4s .1s}
+.vline.show{opacity:1;transform:none}
+
+/* ============ УГАДАЙКА ============ */
+.guessgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:16px}
+.guess-word{padding:15px 12px;border-radius:13px;background:var(--panel);border:1px solid var(--line);
+  font-weight:700;font-size:14px;transition:.14s;overflow-wrap:anywhere;min-height:52px}
+.guess-word:hover{border-color:var(--line2)}
+.guess-word.selected{border-color:var(--amber);color:var(--amber);background:rgba(255,176,32,.09);
+  box-shadow:0 0 0 1px var(--amber),0 6px 22px rgba(255,176,32,.22)}
+.warnband{display:flex;gap:10px;align-items:flex-start;padding:13px 14px;border-radius:13px;margin-top:14px;
+  background:rgba(255,46,77,.08);border:1px solid rgba(255,46,77,.4);font-size:12.5px;color:var(--dim)}
+.warnband .ic{color:var(--red);margin-top:1px}
+.warnband b{color:var(--red)}
+
+/* ============ ИТОГ ============ */
+.banner{margin-top:16px;padding:26px 20px;border-radius:20px;text-align:center;position:relative;overflow:hidden}
+.banner.civ{background:linear-gradient(150deg,rgba(47,230,167,.16),rgba(55,200,255,.07) 60%,var(--panel));
+  border:1px solid rgba(47,230,167,.5);box-shadow:0 0 60px rgba(47,230,167,.12)}
+.banner.spy{background:linear-gradient(150deg,rgba(255,46,77,.18),rgba(255,77,141,.07) 60%,var(--panel));
+  border:1px solid rgba(255,46,77,.55);box-shadow:0 0 60px rgba(255,46,77,.14)}
+.banner .crown{width:42px;height:42px;margin:0 auto 8px}
+.banner.civ .crown{color:var(--green)} .banner.spy .crown{color:var(--red)}
+.banner h2{font-size:clamp(21px,6.6vw,32px)}
+.banner.civ h2{color:var(--green);text-shadow:0 0 30px rgba(47,230,167,.5)}
+.banner.spy h2{color:var(--red);text-shadow:0 0 30px rgba(255,46,77,.55)}
+.banner p{font-size:13px;color:var(--dim);margin-top:8px}
+.wordreveal{margin-top:14px;padding:18px;border-radius:16px;text-align:center;
+  background:var(--panel);border:1px dashed rgba(255,176,32,.5)}
+.wordreveal .roleword{font-size:clamp(22px,6.6vw,32px)}
+.roster{margin-top:14px;border-radius:16px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.rrow{display:flex;align-items:center;gap:11px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.rrow:last-child{border-bottom:none}
+.rrow .seat{font:700 10px var(--mono);color:var(--dim2);width:24px;height:24px;border:1px solid var(--line2);border-radius:7px;display:grid;place-items:center;flex:none}
+.rrow .rn{flex:1;min-width:0}
+.rrow .rn b{font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rrow .rn small{font-size:10.5px;color:var(--dim2);font-family:var(--mono)}
+.badge{font:700 9px var(--mono);letter-spacing:.16em;padding:5px 9px;border-radius:99px;border:1px solid;flex:none}
+.badge.civ{color:var(--green);border-color:rgba(47,230,167,.45);background:rgba(47,230,167,.07)}
+.badge.spy{color:var(--red);border-color:rgba(255,46,77,.5);background:rgba(255,46,77,.08)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:14px}
+.stat{padding:13px 8px;border-radius:13px;background:var(--panel);border:1px solid var(--line);text-align:center}
+.stat b{font:900 21px var(--disp);display:block;color:var(--amber)}
+.stat span{font:600 8.5px var(--mono);letter-spacing:.18em;color:var(--dim2);text-transform:uppercase}
+
+/* ============ СПИСОК ПРАВИЛ ============ */
+.rulelist{list-style:none;margin-top:12px;display:flex;flex-direction:column;gap:9px}
+.rulelist li{display:flex;gap:10px;font-size:13px;color:var(--dim);align-items:flex-start}
+.rulelist li b{color:var(--text)}
+.rulelist .num{font:700 10px var(--mono);color:var(--amber);border:1px solid rgba(255,176,32,.45);
+  width:22px;height:22px;border-radius:7px;display:grid;place-items:center;flex:none;margin-top:1px}
+
+/* ============ МОДАЛКИ / ТОСТ / FX ============ */
+#modalRoot{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;padding:20px}
+#modalRoot.open{display:flex}
+.mback{position:absolute;inset:0;background:rgba(4,6,12,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:fade .2s both}
+@keyframes fade{from{opacity:0}}
+.modal{position:relative;width:100%;max-width:430px;max-height:min(82vh,640px);overflow-y:auto;border-radius:18px;padding:22px;
+  border:1px solid transparent;background:linear-gradient(var(--ink2),var(--ink2)) padding-box,
+    linear-gradient(135deg,rgba(255,46,77,.5),rgba(91,108,255,.35),rgba(255,176,32,.45)) border-box;
+  box-shadow:0 30px 80px rgba(0,0,0,.6);animation:pop .25s cubic-bezier(.2,1.2,.3,1) both}
+@keyframes pop{from{opacity:0;transform:scale(.94) translateY(10px)}}
+.modal h3{font:900 19px var(--disp);margin-bottom:6px}
+.modal .msub{font-size:13px;color:var(--dim)}
+.modal .mclose{position:absolute;top:12px;right:12px;width:34px;height:34px}
+.modal .sect-label{margin-top:16px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,16px);z-index:95;
+  max-width:min(92vw,420px);padding:12px 18px;border-radius:99px;background:var(--ink2);
+  border:1px solid rgba(255,176,32,.5);color:var(--text);font-size:13px;font-weight:600;text-align:center;
+  opacity:0;pointer-events:none;transition:.25s;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#fx{position:fixed;inset:0;z-index:60;pointer-events:none}
+
+@media (prefers-reduced-motion:reduce){
+  .blob,.scan,.ring-deco,.tapline,.seg.cur,.face.front.spy{animation:none!important}
+  .flip-inner{transition:opacity .2s}
+  .in,.stamp-in,.modal{animation-duration:.01s}
+  *{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+
+<div class="bg"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i></div>
+<div class="dots"></div>
+<div class="vignette"></div>
+<div class="grain"></div>
+<span class="side-note l">СОВ. СЕКРЕТНО // НЕ ПОКАЗЫВАТЬ ЭКРАН</span>
+<span class="side-note r">ПРОТОКОЛ «ШПИОН» // ОДИН ТЕЛЕФОН</span>
+
+<header class="appbar">
+  <div class="row">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"><svg viewBox="0 0 100 110" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"><path d="M50 8a42 42 0 0 1 42 42v14"/><path d="M50 8a42 42 0 0 0-42 42v20"/><path d="M50 24a26 26 0 0 1 26 26v22"/><path d="M50 24a26 26 0 0 0-26 26v14"/><path d="M50 40a10 10 0 0 1 10 10v28"/><path d="M50 40a10 10 0 0 0-10 10v22"/><path d="M50 56v26"/></svg></span>
+      <b>ШПИОН</b>
+    </div>
+    <span class="phase" id="phaseBadge">НАБОР</span>
+    <span class="spacer"></span>
+    <button class="iconbtn" id="rulesBtn" data-action="rules" aria-label="Правила игры" title="Правила"></button>
+    <button class="iconbtn" id="soundBtn" data-action="sound" aria-label="Звук" aria-pressed="true" title="Звук"></button>
+    <button class="iconbtn hidden" id="resetBtn" data-action="reset-ask" aria-label="Сбросить партию" title="Сбросить партию"></button>
+  </div>
+</header>
+
+<main><div class="wrap" id="screen"></div></main>
+
+<div id="modalRoot"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<canvas id="fx"></canvas>
+<noscript><div style="position:fixed;inset:0;z-index:99;background:#070a14;color:#f2ecdf;display:grid;place-items:center;font-family:sans-serif;padding:30px;text-align:center">Для игры нужен включённый JavaScript.</div></noscript>
+
+<script>
+'use strict';
+/* ================= ДАННЫЕ ================= */
+const CATS = {
+  places:{label:'Места',emoji:'📍',words:['Школа','Больница','Пляж','Космическая станция','Баня','Цирк','Аэропорт','Подводная лодка','Казино','Библиотека','Стадион','Ресторан','Тюрьма','Отель','Пиратский корабль','Полярная станция','Киностудия','Ночной поезд','Супермаркет','Средневековый замок']},
+  food:{label:'Еда',emoji:'🍕',words:['Пицца','Борщ','Суши','Мороженое','Шашлык','Блины','Оливье','Арбуз','Сырники','Шаурма','Попкорн','Наполеон','Пельмени','Хачапури','Манная каша','Смузи','Пряник','Уха','Чизкейк','Лапша']},
+  animals:{label:'Животные',emoji:'🦊',words:['Пингвин','Крокодил','Хомяк','Сова','Жираф','Дельфин','Ёжик','Лиса','Осьминог','Кенгуру','Ленивец','Фламинго','Волк','Черепаха','Панда','Орёл','Хамелеон','Бобр','Страус','Медуза']},
+  jobs:{label:'Профессии',emoji:'🧑‍🚀',words:['Пилот','Стоматолог','Пожарный','Бариста','Программист','Учитель','Космонавт','Повар','Ветеринар','Детектив','Фокусник','Диджей','Археолог','Спасатель','Фермер','Тату-мастер','Судья','Каскадёр','Библиотекарь','Гончар']},
+  things:{label:'Предметы',emoji:'🎒',words:['Зонт','Гитара','Холодильник','Самокат','Наушники','Будильник','Рюкзак','Телескоп','Пылесос','Скейтборд','Фен','Микроволновка','Гантели','Аквариум','Швейная машинка','Дрон','Кофемашина','Глобус','Кресло-мешок','Чемодан']},
+  sport:{label:'Спорт',emoji:'🏀',words:['Футбол','Шахматы','Бокс','Йога','Хоккей','Теннис','Серфинг','Лыжи','Дартс','Баскетбол','Фехтование','Скалолазание','Гольф','Брейк-данс','Плавание','Керлинг','Велогонка','Стрельба из лука','Батут','Сумо']}
+};
+const CAT_KEYS = Object.keys(CATS);
+const PROMPTS_WORD = ['Это можно съесть?','Где это обычно находится?','Какого цвета это чаще всего?','Это больше человека?','Ты сталкивался с этим за последний месяц?','Это издаёт звуки?','С этим связана чья-то работа?','Это можно подарить на день рождения?','Это дорого стоит?','Это чаще в городе или на природе?'];
+const PROMPTS_BLUFF = ['Кого ты подозреваешь? Объясни за 10 секунд.','Задай любой вопрос соседу справа.','Назови двоих, которым ты доверяешь.','Оправдайся так, будто ты шпион.','Ответь на вопрос вопросом.','Расскажи, где ты был вчера вечером.','Поменяйся вопросом с любым игроком.','Обвини кого-нибудь без доказательств.'];
+
+/* ================= ИКОНКИ ================= */
+const svg = p => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const I = {
+  plus:svg('<path d="M12 5v14M5 12h14"/>'),
+  minus:svg('<path d="M5 12h14"/>'),
+  shield:svg('<path d="M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6z"/>'),
+  spy:svg('<circle cx="7" cy="15" r="3.2"/><circle cx="17" cy="15" r="3.2"/><path d="M10.2 15h3.6M3 12l2.5-5h13L21 12"/>'),
+  sndOn:svg('<path d="M4 10v4h4l5 4V6L8 10H4z" fill="currentColor" stroke="none"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>'),
+  sndOff:svg('<path d="M4 10v4h4l5 4V6L8 10H4z" fill="currentColor" stroke="none"/><path d="M17 10l5 5M22 10l-5 5"/>'),
+  help:svg('<path d="M9.4 9a2.6 2.6 0 1 1 3.6 2.4c-.8.3-1.5 1-1.5 1.9v.4"/><path d="M11.9 17h.01"/>'),
+  refresh:svg('<path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4h-4"/>'),
+  pause:svg('<path d="M9 5v14M15 5v14"/>'),
+  play:svg('<path d="M8 5l11 7-11 7z" fill="currentColor" stroke="none"/>'),
+  clock:svg('<circle cx="12" cy="13" r="8"/><path d="M12 9.5v3.5l2.5 1.8M9 2h6"/>'),
+  check:svg('<path d="M4.5 12.5l5 5L20 6.5"/>'),
+  x:svg('<path d="M6 6l12 12M18 6L6 18"/>'),
+  arrow:svg('<path d="M4 12h15M13 6l6 6-6 6"/>'),
+  eyeoff:svg('<path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c7 0 10 7 10 7a17.5 17.5 0 0 1-3.1 4M6.6 6.6A16.5 16.5 0 0 0 2 12s3 7 10 7c1.9 0 3.6-.5 5-1.3"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>'),
+  dice:svg('<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.2" cy="8.2" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.8" cy="8.2" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="8.2" cy="15.8" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.8" cy="15.8" r="1.1" fill="currentColor" stroke="none"/>'),
+  crown:svg('<path d="M3 17l2-9 5 5 2-7 2 7 5-5 2 9z"/><path d="M5 20.5h14"/>'),
+  alert:svg('<path d="M12 3.5L22 21H2z"/><path d="M12 10v4.5M12 17.8h.01"/>'),
+  target:svg('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/>'),
+  swap:svg('<path d="M4 7h13l-3.2-3.2M20 17H7l3.2 3.2"/>')
+};
+const FP = cls => `<svg class="fp ${cls||''}" viewBox="0 0 100 110" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true">
+<path d="M50 8a42 42 0 0 1 42 42v14" stroke-dasharray="70 9 40 8"/>
+<path d="M50 8a42 42 0 0 0-42 42v20" stroke-dasharray="52 10 60 7"/>
+<path d="M50 20a30 30 0 0 1 30 30v18" stroke-dasharray="44 8 52 9"/>
+<path d="M50 20a30 30 0 0 0-30 30v10" stroke-dasharray="60 9 30 8"/>
+<path d="M50 32a18 18 0 0 1 18 18v22" stroke-dasharray="38 8 44 7"/>
+<path d="M50 32a18 18 0 0 0-18 18v16" stroke-dasharray="50 8 26 9"/>
+<path d="M50 44a6 6 0 0 1 6 6v26"/>
+<path d="M50 44a6 6 0 0 0-6 6v20" stroke-dasharray="30 7 20"/>
+<path d="M50 56v24" stroke-dasharray="14 6 12"/>
+</svg>`;
+const corners = '<i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>';
+
+/* ================= УТИЛИТЫ ================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rand = n => Math.floor(Math.random()*n);
+const shuffle = a => { const r=a.slice(); for(let i=r.length-1;i>0;i--){const j=rand(i+1);[r[i],r[j]]=[r[j],r[i]];} return r; };
+const sample = (a,n) => shuffle(a).slice(0,n);
+const plural = (n,one,few,many) => { const m=n%100; if(m>=11&&m<=14)return many; const k=n%10; return k===1?one:(k>=2&&k<=4?few:many); };
+const fmt = s => { s=Math.max(0,Math.round(s)); return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); };
+const buzz = p => { if(navigator.vibrate){ try{navigator.vibrate(p);}catch(e){} } };
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ================= СОСТОЯНИЕ ================= */
+const G = {
+  screen:'setup', civ:5, spy:1, names:Array(16).fill(''),
+  wordMode:true, category:'mix', minutes:5, sound:true,
+  players:[], secret:null, dealIdx:0, revealed:false, lockUntil:0,
+  round:1, eliminated:[], voteSel:null, elimInfo:null,
+  guessWords:[], guessSel:null, promptIdx:0, promptTimer:null,
+  stampTO:null, fxTO:null, startedAt:0, endInfo:null,
+  timer:{total:300,left:300,running:false,last:0,lastWhole:300,raf:null}
+};
+function save(){ try{ localStorage.setItem('spy_settings', JSON.stringify({civ:G.civ,spy:G.spy,names:G.names,wordMode:G.wordMode,category:G.category,minutes:G.minutes,sound:G.sound})); }catch(e){} }
+function load(){
+  try{
+    const s = JSON.parse(localStorage.getItem('spy_settings')||'null'); if(!s) return;
+    if(Number.isInteger(s.civ)&&s.civ>=2&&s.civ<=12) G.civ=s.civ;
+    if(Number.isInteger(s.spy)&&s.spy>=1&&s.spy<=4) G.spy=s.spy;
+    if(G.civ<=G.spy){G.civ=5;G.spy=1;}
+    if(Array.isArray(s.names)) for(let i=0;i<16;i++) G.names[i]=typeof s.names[i]==='string'?s.names[i].slice(0,16):'';
+    if(typeof s.wordMode==='boolean') G.wordMode=s.wordMode;
+    if(s.category==='mix'||CATS[s.category]) G.category=s.category;
+    if([3,5,8,10].includes(s.minutes)) G.minutes=s.minutes;
+    if(typeof s.sound==='boolean') G.sound=s.sound;
+  }catch(e){}
+}
+const total = () => G.civ+G.spy;
+const aliveSpies = () => G.players.filter(p=>p.alive&&p.role==='spy').length;
+const aliveCiv = () => G.players.filter(p=>p.alive&&p.role==='civ').length;
+const playerName = i => esc(G.players[i].name);
+const catLabel = () => G.secret ? G.secret.catLabel : (G.category==='mix'?'Случайная':CATS[G.category].label);
+
+/* ================= ЗВУК (WebAudio, без файлов) ================= */
+const AudioFX = {
+  ctx:null, master:null,
+  ensure(){
+    if(!this.ctx){
+      try{
+        const AC = window.AudioContext||window.webkitAudioContext; if(!AC) return;
+        this.ctx = new AC(); this.master = this.ctx.createGain();
+        this.master.gain.value = .17; this.master.connect(this.ctx.destination);
+      }catch(e){}
+    }
+    if(this.ctx && this.ctx.state==='suspended') this.ctx.resume().catch(()=>{});
+  },
+  tone(f,d,type,v,delay=0,slide){
+    const t0=this.ctx.currentTime+delay, o=this.ctx.createOscillator(), g=this.ctx.createGain();
+    o.type=type; o.frequency.setValueAtTime(f,t0);
+    if(slide) o.frequency.exponentialRampToValueAtTime(slide,t0+d);
+    g.gain.setValueAtTime(.0001,t0); g.gain.linearRampToValueAtTime(v,t0+.012);
+    g.gain.exponentialRampToValueAtTime(.0001,t0+d);
+    o.connect(g); g.connect(this.master); o.start(t0); o.stop(t0+d+.03);
+  },
+  noise(d,v,fq,delay=0){
+    const t0=this.ctx.currentTime+delay, len=Math.max(1,Math.floor(this.ctx.sampleRate*d));
+    const buf=this.ctx.createBuffer(1,len,this.ctx.sampleRate), ch=buf.getChannelData(0);
+    for(let i=0;i<len;i++) ch[i]=Math.random()*2-1;
+    const src=this.ctx.createBufferSource(); src.buffer=buf;
+    const f=this.ctx.createBiquadFilter(); f.type='bandpass'; f.frequency.value=fq; f.Q.value=.9;
+    const g=this.ctx.createGain(); g.gain.setValueAtTime(.0001,t0); g.gain.linearRampToValueAtTime(v,t0+.01);
+    g.gain.exponentialRampToValueAtTime(.0001,t0+d);
+    src.connect(f); f.connect(g); g.connect(this.master); src.start(t0); src.stop(t0+d+.03);
+  },
+  play(name){
+    if(!G.sound) return; this.ensure(); if(!this.ctx) return;
+    switch(name){
+      case 'tap': this.tone(880,.05,'square',.35); break;
+      case 'select': this.tone(520,.06,'triangle',.5); this.tone(780,.07,'triangle',.4,.05); break;
+      case 'flip': this.noise(.24,.4,1400); this.tone(300,.2,'sine',.3,0,110); break;
+      case 'pass': this.noise(.16,.28,900); break;
+      case 'civ': this.tone(523,.16,'triangle',.5); this.tone(659,.16,'triangle',.5,.08); this.tone(784,.24,'triangle',.5,.16); break;
+      case 'spy': this.tone(164,.5,'sawtooth',.32); this.tone(155,.5,'sawtooth',.28,.02); this.tone(82,.6,'sine',.55,.05); break;
+      case 'stamp': this.tone(95,.18,'sine',.8,0,42); this.noise(.12,.5,320); break;
+      case 'tick': this.tone(1250,.03,'square',.3); break;
+      case 'alarm': this.tone(880,.14,'square',.5); this.tone(660,.14,'square',.5,.17); this.tone(880,.14,'square',.5,.34); this.tone(660,.2,'square',.5,.51); break;
+      case 'win': [523,659,784,1046].forEach((f,i)=>this.tone(f,.22,'triangle',.5,i*.09)); this.noise(.4,.15,4000,.3); break;
+      case 'lose': [392,311,247,156].forEach((f,i)=>this.tone(f,.3,'sawtooth',.26,i*.13)); this.tone(78,.7,'sine',.5,.4); break;
+    }
+  }
+};
+document.addEventListener('pointerdown', ()=>AudioFX.ensure(), {passive:true});
+
+/* ================= КОНФЕТТИ ================= */
+const Confetti = {
+  c:$('#fx'), ctx:null, parts:[], raf:null, last:0,
+  resize(){
+    const d=Math.min(2,window.devicePixelRatio||1);
+    this.c.width=innerWidth*d; this.c.height=innerHeight*d;
+    this.c.style.width=innerWidth+'px'; this.c.style.height=innerHeight+'px';
+    this.ctx=this.c.getContext('2d'); this.ctx.setTransform(d,0,0,d,0,0);
+  },
+  burst(colors){
+    this.stop(); this.resize();
+    for(let i=0;i<150;i++){
+      this.parts.push({x:innerWidth/2+(Math.random()-.5)*90, y:innerHeight*.86,
+        vx:(Math.random()-.5)*760, vy:-(500+Math.random()*680),
+        w:5+Math.random()*7, h:8+Math.random()*10,
+        rot:Math.random()*Math.PI, vr:(Math.random()-.5)*13,
+        color:colors[rand(colors.length)], life:2.6+Math.random()*1.5, t:0});
+    }
+    this.last=performance.now(); this.raf=requestAnimationFrame(this._step);
+  },
+  step(ts){
+    const dt=Math.min(.033,(ts-this.last)/1000); this.last=ts;
+    const ctx=this.ctx; ctx.clearRect(0,0,innerWidth,innerHeight);
+    this.parts=this.parts.filter(p=>{
+      p.t+=dt; if(p.t>p.life) return false;
+      p.vy+=1150*dt; p.vx*=(1-1.5*dt);
+      p.x+=p.vx*dt; p.y+=p.vy*dt; p.rot+=p.vr*dt;
+      const a=p.t>p.life-.5?(p.life-p.t)/.5:1;
+      ctx.save(); ctx.globalAlpha=Math.max(0,a);
+      ctx.translate(p.x,p.y); ctx.rotate(p.rot); ctx.fillStyle=p.color;
+      ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h*(.6+.4*Math.sin(p.t*10+p.rot)));
+      ctx.restore();
+      return p.y<innerHeight+60;
+    });
+    if(this.parts.length){ this.raf=requestAnimationFrame(this._step); }
+    else { this.raf=null; ctx.clearRect(0,0,innerWidth,innerHeight); }
+  },
+  stop(){ if(this.raf){cancelAnimationFrame(this.raf);this.raf=null;} this.parts=[]; if(this.ctx)this.ctx.clearRect(0,0,innerWidth,innerHeight); }
+};
+Confetti._step = Confetti.step.bind(Confetti);
+window.addEventListener('resize', ()=>Confetti.resize());
+
+/* ================= ТОСТ / МОДАЛКИ ================= */
+let toastTO=null;
+function toast(msg){
+  const t=$('#toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTO); toastTO=setTimeout(()=>t.classList.remove('show'),2600);
+}
+const modalRoot=$('#modalRoot'); let lastFocus=null;
+function openModal(html){
+  lastFocus=document.activeElement;
+  modalRoot.innerHTML=`<div class="mback" data-action="close-modal"></div><div class="modal scrolly" role="dialog" aria-modal="true"><button class="iconbtn mclose" data-action="close-modal" aria-label="Закрыть">${I.x}</button>${html}</div>`;
+  modalRoot.classList.add('open');
+  const f=modalRoot.querySelector('[data-autofocus]')||modalRoot.querySelector('.btn')||modalRoot.querySelector('button');
+  if(f) f.focus();
+}
+function closeModal(){
+  if(!modalRoot.classList.contains('open')) return;
+  modalRoot.classList.remove('open'); modalRoot.innerHTML='';
+  if(lastFocus&&lastFocus.focus) lastFocus.focus();
+}
+const modalOpen = () => modalRoot.classList.contains('open');
+
+function rulesHTML(){
+  return `<h3>Как играть</h3><p class="msub">Один телефон, вся компания. Никто не подглядывает.</p>
+  <div class="sect-label">Цель</div>
+  <p class="msub">Мирные вычисляют шпиона. Шпион не выдаёт себя и пытается узнать секретное слово.</p>
+  <div class="sect-label">Ход игры</div>
+  <ol class="rulelist">
+    <li><span class="num">1</span><span><b>Раздача.</b> Передавайте телефон по кругу. Каждый нажимает на карту, тайно смотрит роль и скрывает её.</span></li>
+    <li><span class="num">2</span><span><b>Слово.</b> Мирные видят одно секретное слово, шпион — нет. Категория известна всем.</span></li>
+    <li><span class="num">3</span><span><b>Вопросы.</b> По кругу задавайте друг другу вопросы о слове: «Это съедобно?». Отвечай так, чтобы мирные поняли, что ты в теме, а шпион не догадался. Слово вслух не называть!</span></li>
+    <li><span class="num">4</span><span><b>Голосование.</b> Когда время вышло — вместе выберите подозреваемого и изгоните его. Он раскроет роль.</span></li>
+    <li><span class="num">5</span><span><b>Риск шпиона.</b> Шпион может тайно назвать слово: угадал — шпионы победили, ошибся — победили мирные.</span></li>
+  </ol>
+  <div class="sect-label">Победа</div>
+  <p class="msub">Изгнали всех шпионов — победа мирных. Шпионов осталось не меньше, чем мирных — победа шпионов. В режиме без слова играйте в чистый блеф: вопросы о себе и голосование.</p>
+  <div class="btnrow"><button class="btn primary block" data-action="close-modal" data-autofocus>${I.check} Понятно</button></div>`;
+}
+
+/* ================= ТАЙМЕР ================= */
+const RING_C = 653.45;
+function paintTimer(){
+  const tt=$('#timeText'); if(!tt) return;
+  const t=G.timer;
+  tt.textContent=fmt(Math.ceil(t.left));
+  const fg=$('#ringFg'), box=$('#timerBox'), st=$('#timerState');
+  const off=RING_C*(1-Math.max(0,t.left)/t.total);
+  fg.setAttribute('stroke-dashoffset',off.toFixed(1));
+  const state=t.left<=10?'danger':t.left<=30?'warn':'ok';
+  box.dataset.state=state;
+  fg.setAttribute('stroke',`url(#tg-${state})`);
+  st.textContent=t.left<=0?'ВРЕМЯ ВЫШЛО':(t.running?'ИДЁТ ОБСУЖДЕНИЕ':'ПАУЗА');
+}
+function updateToggleBtn(){
+  const b=$('#timerToggle'); if(!b) return;
+  b.innerHTML=G.timer.running?I.pause:I.play;
+  b.setAttribute('aria-label',G.timer.running?'Пауза':'Продолжить');
+}
+function timerLoop(ts){
+  const t=G.timer;
+  if(G.screen!=='discuss'){ t.raf=null; return; }
+  if(t.running){
+    const dt=Math.min(.25,(ts-t.last)/1000);
+    t.left=Math.max(0,t.left-dt);
+    const w=Math.ceil(t.left);
+    if(w!==t.lastWhole){ t.lastWhole=w; if(w<=10&&w>=1) AudioFX.play('tick'); }
+    if(t.left<=0){
+      t.running=false; paintTimer(); updateToggleBtn();
+      AudioFX.play('alarm'); buzz([90,70,90]);
+      openModal(`<h3 style="color:var(--amber)">Время вышло!</h3><p class="msub">Хватит болтать. Пора решать, кто из вас шпион.</p>
+        <div class="btnrow"><button class="btn ghost" data-action="timeout-add">${I.clock} +1 минута</button>
+        <button class="btn primary" data-action="to-vote" data-autofocus>${I.arrow} Голосовать</button></div>`);
+    } else paintTimer();
+  }
+  t.last=ts;
+  t.raf=requestAnimationFrame(timerLoop);
+}
+function addMinute(){
+  const t=G.timer;
+  t.left=Math.min(5940,t.left+60); t.total=Math.max(t.total,t.left);
+  if(!t.running){ t.running=true; t.last=performance.now(); }
+  closeModal(); paintTimer(); updateToggleBtn(); toast('+1 минута к обсуждению');
+}
+function currentPrompt(){ const a=G.wordMode?PROMPTS_WORD:PROMPTS_BLUFF; return a[G.promptIdx%a.length]; }
+function swapPrompt(){
+  const el=$('#promptText'); if(!el) return;
+  el.classList.add('swap');
+  setTimeout(()=>{ el.textContent=currentPrompt(); el.classList.remove('swap'); },180);
+}
+
+/* ================= ЭКРАНЫ ================= */
+function stepperRow(k){
+  const isCiv=k==='civ', n=isCiv?G.civ:G.spy;
+  const desc=isCiv?(G.wordMode?'видят слово и ищут предателя':'честные игроки без секрета'):(G.wordMode?'не знают слова и блефуют':'прячутся среди мирных');
+  return `<div class="step-row ${k}" data-row="${k}">
+    <div class="who"><div class="t">${isCiv?I.shield:I.spy} ${isCiv?'Мирные':'Шпионы'}</div><div class="d">${desc}</div></div>
+    <div class="step-ctrl">
+      <button class="stepbtn" data-action="step" data-k="${k}" data-d="-1" aria-label="Убавить">${I.minus}</button>
+      <span class="stepnum">${n}</span>
+      <button class="stepbtn" data-action="step" data-k="${k}" data-d="1" aria-label="Прибавить">${I.plus}</button>
+    </div></div>`;
+}
+const VIEWS = {
+  setup(){
+    const t=total();
+    const catChips=[`<button class="chip ${G.category==='mix'?'on':''}" data-action="cat" data-k="mix">🎲 Случайная</button>`]
+      .concat(CAT_KEYS.map(k=>`<button class="chip ${G.category===k?'on':''}" data-action="cat" data-k="${k}">${CATS[k].emoji} ${CATS[k].label}</button>`)).join('');
+    const minChips=[3,5,8,10].map(m=>`<button class="chip ${G.minutes===m?'on':''}" data-action="minutes" data-m="${m}">${m} мин</button>`).join('');
+    const nameFields=Array.from({length:t},(_,i)=>`<label class="namefield"><span>${String(i+1).padStart(2,'0')}</span><input data-name="${i}" maxlength="16" value="${esc(G.names[i])}" placeholder="Игрок ${i+1}" autocomplete="off" aria-label="Имя игрока ${i+1}"></label>`).join('');
+    return `
+    <div class="in" style="--d:0"><div class="kicker">Один телефон · вся компания</div>
+      <h1>Кто здесь <em>шпион?</em></h1>
+      <p class="sub">Тайные роли, секретное слово и предатель среди своих. Передавайте телефон по кругу — и начинайте охоту.</p></div>
+    <section class="panel in" style="--d:1">
+      <div class="panel-head"><span class="mono-note">Досье · состав игры</span><span class="stamp red mini">Сов. секретно</span></div>
+      ${stepperRow('civ')}${stepperRow('spy')}
+      <div class="sumline"><b>${t}</b> ${plural(t,'игрок','игрока','игроков')} <span class="g">мирных: ${G.civ}</span> <span class="r">шпионов: ${G.spy}</span></div>
+      <div class="hintline">${I.alert} Мирных должно быть больше, чем шпионов — иначе шпионы победят сразу.</div>
+      <div class="sect-label">Имена <small>· по желанию, так удобнее передавать телефон</small></div>
+      <div class="names scrolly">${nameFields}</div>
+    </section>
+    <section class="panel flat in" style="--d:2">
+      <div class="sect-label" style="margin-top:0">Режим игры</div>
+      <div class="switchrow">
+        <div class="txt"><b>Секретное слово</b><small>Классика: мирные знают слово, шпион вычисляет его по вопросам</small></div>
+        <button class="switch ${G.wordMode?'on':''}" role="switch" aria-checked="${G.wordMode}" data-action="wordmode" aria-label="Секретное слово"><i></i></button>
+      </div>
+      <div class="sect-label">Категория слова</div>
+      <div class="chips ${G.wordMode?'':'off'}">${catChips}</div>
+      <div class="sect-label">Таймер обсуждения</div>
+      <div class="chips">${minChips}</div>
+    </section>
+    <div class="in" style="--d:3;margin-top:18px">
+      <button class="btn primary block" data-action="start-deal">${I.swap} Раздать роли</button>
+      <div class="cta-note">${t} ${plural(t,'игрок','игрока','игроков')} · ${G.spy} ${plural(G.spy,'шпион','шпиона','шпионов')} · ${G.wordMode?'слово: '+esc(catLabel()):'режим без слова'}</div>
+      <div class="btnrow"><button class="btn ghost sm block" data-action="rules">${I.help} Правила игры</button></div>
+    </div>`;
+  },
+  deal(){
+    const p=G.players[G.dealIdx], n=G.players.length, last=G.dealIdx===n-1;
+    const segs=Array.from({length:n},(_,i)=>`<i class="seg ${i<G.dealIdx?'done':i===G.dealIdx?'cur':''}"></i>`).join('');
+    let front;
+    if(p.role==='civ'){
+      front=`<span class="stamp green stamp-in">Мирный</span>
+        ${G.wordMode?`<span class="roleword-label">Твоё секретное слово</span><span class="roleword">${esc(G.secret.word)}</span><span class="catchip">${G.secret.emoji} ${esc(G.secret.catLabel)}</span>
+        <p class="rolehint">Отвечай на вопросы о слове, но не выдавай его шпиону.</p>`
+        :`<span class="roletitle" style="color:var(--green)">Ты мирный</span><p class="rolehint">Честный игрок. Слушай ответы и вычисли, кто блефует.</p>`}`;
+    } else {
+      front=`<span class="stamp red stamp-in">Шпион</span>
+        <span class="roletitle">Ты шпион</span>
+        ${G.wordMode?`<span class="catchip">Категория: ${esc(G.secret.catLabel)} · слово скрыто</span>
+        <p class="rolehint">Сливайся с мирными: блефуй, вычисли слово или сбить голосование.</p>`
+        :`<p class="rolehint">Притворяйся мирным. Блефуй и уводи подозрения от себя.</p>`}
+        ${G.spy>1?`<span class="mono-note" style="color:var(--red)">Ты не один · всего шпионов: ${G.spy}</span>`:''}`;
+    }
+    return `
+    <div class="in" style="--d:0"><div class="kicker">Раздача · ${G.dealIdx+1} / ${n}</div><div class="segs">${segs}</div>
+      <div class="mono-note">Передай телефон</div><div class="passname">${esc(p.name)}</div></div>
+    <button class="flipcard in" style="--d:1" id="flipcard" data-action="card-tap" aria-pressed="false" aria-label="Карта роли: нажми, чтобы открыть">
+      <span class="flip-inner">
+        <span class="face back">${corners}<i class="scan"></i>
+          <span class="stamp amber mini">Сов. секретно</span>${FP()}
+          <span class="tapline">Нажми, чтобы узнать роль</span>
+          <span class="mono-note">Досье №${String(G.dealIdx+1).padStart(3,'0')}</span></span>
+        <span class="face front ${p.role}">${corners}${front}</span>
+      </span>
+    </button>
+    <div class="pass-hint" id="passHint">${I.eyeoff} Смотри экран один. Остальные — отвернулись.</div>
+    <div class="deal-actions" id="dealActions">
+      <button class="btn ${p.role==='spy'?'primary':'green'} block" data-action="hide-role">${I.eyeoff} ${last?'Завершить раздачу':'Скрыть и передать дальше'}</button>
+    </div>`;
+  },
+  ready(){
+    const n=G.players.length;
+    return `
+    <div class="in" style="--d:0;text-align:center;margin-top:8px">
+      <span class="stamp green stamp-in" style="font-size:14px">Роли розданы</span>
+      <h2 style="margin-top:18px">Все карты на руках</h2>
+      <p class="sub" style="margin:0 auto">Телефон больше не подглядывает. Теперь — вопросы, блеф и холодная логика.</p></div>
+    <section class="panel in" style="--d:1">
+      <div class="panel-head"><span class="mono-note">Сводка партии</span><span class="stamp amber mini">Раунд 1</span></div>
+      <div class="sumline"><b>${n}</b> ${plural(n,'игрок','игрока','игроков')} <span class="r">шпионов: ${G.spy}</span> ${G.wordMode?`<span style="color:var(--cyan);font-weight:700">категория: ${esc(G.secret.catLabel)}</span>`:'<span style="color:var(--dim)">режим без слова</span>'}</div>
+      <ol class="rulelist">
+        <li><span class="num">1</span><span>Задавайте вопросы <b>по кругу</b> — по одному каждому.</span></li>
+        <li><span class="num">2</span><span>${G.wordMode?'Шпион блефует и пытается <b>вычислить слово</b>.':'Шпион притворяется мирным и уводит подозрения.'}</span></li>
+        <li><span class="num">3</span><span>${G.wordMode?'<b>Слово вслух не называть!</b> category знают все, слово — только мирные.'.replace('category','Категория'):'После таймера — голосование и изгнание подозреваемого.'}</span></li>
+      </ol>
+    </section>
+    <div class="in" style="--d:2;margin-top:18px">
+      <button class="btn primary block" data-action="start-discuss">${I.clock} Начать обсуждение · ${G.minutes} мин</button>
+      <div class="btnrow"><button class="btn ghost sm block" data-action="redeal">${I.refresh} Перераздать роли</button></div>
+    </div>`;
+  },
+  discuss(){
+    const alive=G.players.filter(p=>p.alive).length;
+    return `
+    <div class="in" style="--d:0"><div class="kicker">Раунд ${G.round} · обсуждение</div>
+      <div class="aliveinfo">В игре: <b>${alive}</b> · шпионов: <span class="r">${aliveSpies()}</span></div></div>
+    <div class="timerbox in" style="--d:1" id="timerBox" data-state="ok">
+      <svg viewBox="0 0 240 240" aria-hidden="true">
+        <defs>
+          <linearGradient id="tg-ok" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#37c8ff"/><stop offset="1" stop-color="#5b6cff"/></linearGradient>
+          <linearGradient id="tg-warn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb020"/><stop offset="1" stop-color="#ff4d8d"/></linearGradient>
+          <linearGradient id="tg-danger" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff2e4d"/><stop offset="1" stop-color="#ff4d8d"/></linearGradient>
+        </defs>
+        <circle class="ring-deco" cx="120" cy="120" r="116" fill="none" stroke="rgba(154,163,192,.3)" stroke-width="1.5" stroke-dasharray="2 9"/>
+        <circle cx="120" cy="120" r="104" fill="none" stroke="rgba(154,163,192,.14)" stroke-width="10"/>
+        <circle id="ringFg" cx="120" cy="120" r="104" fill="none" stroke="url(#tg-ok)" stroke-width="10" stroke-linecap="round"
+          stroke-dasharray="${RING_C}" stroke-dashoffset="0" transform="rotate(-90 120 120)"/>
+      </svg>
+      <div class="timer-center"><div class="timetext" id="timeText">${fmt(G.timer.left)}</div><div class="tstate" id="timerState">ИДЁТ ОБСУЖДЕНИЕ</div></div>
+    </div>
+    <div class="timer-ctrl in" style="--d:2">
+      <button class="iconbtn" id="timerToggle" data-action="timer-toggle" aria-label="Пауза">${I.pause}</button>
+      <button class="btn ghost sm" data-action="timer-add">${I.clock} +1 мин</button>
+    </div>
+    ${G.wordMode?`<div class="pubchip in" style="--d:2">${G.secret.emoji} Категория: ${esc(G.secret.catLabel)} · слово знают только мирные</div>`:''}
+    <div class="promptcard in" style="--d:3">
+      <div class="pt"><div class="mono-note">${G.wordMode?'Вопрос для круга':'Задание для круга'}</div><div id="promptText">${esc(currentPrompt())}</div></div>
+      <button class="iconbtn" data-action="prompt-next" aria-label="Другой вопрос">${I.dice}</button>
+    </div>
+    <div class="in" style="--d:4;margin-top:16px">
+      <button class="btn primary block" data-action="to-vote">${I.arrow} К голосованию</button>
+      ${G.wordMode?`<div class="btnrow"><button class="btn danger-ghost sm block" data-action="guess-pass">${I.target} Шпион угадывает слово</button></div>`:''}
+    </div>`;
+  },
+  vote(){
+    const cards=G.players.map((p,i)=>p.alive?`<button class="vote-card ${G.voteSel===i?'selected':''}" data-action="vote-sel" data-i="${i}">
+      <span class="tick">${I.check}</span><div class="n">ИГРОК ${String(i+1).padStart(2,'0')}</div><div class="nm">${esc(p.name)}</div></button>`:'').join('');
+    const ex=G.eliminated.length?`<div class="exline"><span class="mono-note">Изгнаны:</span>${G.eliminated.map(e=>`<span class="exchip ${e.role}">${esc(G.players[e.i].name)} · ${e.role==='spy'?'шпион':'мирный'}</span>`).join('')}</div>`:'';
+    const sel=G.voteSel!=null?G.players[G.voteSel]:null;
+    return `
+    <div class="in" style="--d:0"><div class="kicker">Раунд ${G.round} · голосование</div>
+      <h2>Кого изгоняем?</h2><p class="sub">Договоритесь вместе и выберите одного. Изгнанный раскроет свою роль.</p></div>
+    <div class="votegrid in" style="--d:1">${cards}</div>
+    <div class="in" style="--d:2">${ex}
+      <div style="margin-top:16px"><button class="btn primary block" id="voteConfirm" data-action="vote-confirm" ${sel?'':'disabled'}>${I.x} ${sel?'Изгнать · '+esc(sel.name):'Выберите игрока'}</button></div>
+      <div class="btnrow"><button class="btn ghost sm block" data-action="back-discuss">${I.clock} Ещё обсудить</button></div>
+    </div>`;
+  },
+  elim(){
+    const e=G.elimInfo, p=G.players[e.i];
+    const line=e.role==='spy'
+      ?(e.spiesLeft>0?`Шпионов осталось: ${e.spiesLeft}. Охота продолжается.`:'Это был последний шпион!')
+      :(e.outcome.end?'Мирных стало слишком мало…':'Ошибка. Шпион всё ещё среди вас.');
+    return `
+    <div class="in" style="--d:0"><div class="kicker">Вердикт раунда ${G.round}</div></div>
+    <div class="verdict in" style="--d:1">${corners}
+      <div class="mono-note">Изгнан · игрок ${String(e.i+1).padStart(2,'0')}</div>
+      <div class="who-out">${esc(p.name)}</div>
+      <span class="vstamp ${e.role}" id="verdictStamp">${e.role==='spy'?'Шпион':'Мирный'}</span>
+      <div class="vline" id="verdictLine">${line}</div>
+    </div>
+    <div class="in" style="--d:2;margin-top:16px">
+      <button class="btn ${e.outcome.end?'primary':e.role==='spy'?'green':'amber'} block" data-action="elim-continue">${I.arrow} ${e.outcome.end?'Показать итог':'Продолжить игру'}</button>
+    </div>`;
+  },
+  guesspass(){
+    return `
+    <div class="in" style="--d:0"><div class="kicker" style="color:var(--red)">Внимание · ход шпиона</div>
+      <h2>Передай телефон <em style="font-style:normal;color:var(--red)">шпиону</em></h2></div>
+    <div class="warnband in" style="--d:1">${I.alert}<span><b>Мирные, отвернитесь!</b> Шпион попытается назвать секретное слово. Угадал — победа шпионов. Ошибся — мгновенная победа мирных.</span></div>
+    <button class="flipcard in" style="--d:2;height:min(42vh,340px)" data-action="guess-open" aria-label="Открыть выбор слова">
+      <span class="flip-inner"><span class="face back" style="background:linear-gradient(160deg,#2a0f1c,#160b18 60%,#1c0d16) padding-box,linear-gradient(150deg,rgba(255,46,77,.6),rgba(255,77,141,.3)) border-box">${corners}
+        <span class="stamp red mini">Только для шпиона</span>${FP('red')}
+        <span class="tapline" style="color:var(--red)">Нажми, если ты шпион</span></span></span>
+    </button>
+    <div class="btnrow in" style="--d:3"><button class="btn ghost sm block" data-action="back-discuss">Отмена · вернуться к обсуждению</button></div>`;
+  },
+  guess(){
+    const words=G.guessWords.map((w,i)=>`<button class="guess-word ${G.guessSel===i?'selected':''}" data-action="guess-sel" data-w="${i}">${esc(w)}</button>`).join('');
+    return `
+    <div class="in" style="--d:0"><div class="kicker" style="color:var(--red)">Риск · только для шпиона</div>
+      <h2>Назови секретное слово</h2><p class="sub">Одна попытка. Ошибёшься — мирные победят прямо сейчас.</p></div>
+    <div class="guessgrid in" style="--d:1">${words}</div>
+    <div class="in" style="--d:2;margin-top:16px">
+      <button class="btn amber block" id="guessConfirm" data-action="guess-confirm" disabled>${I.target} Назвать это слово</button>
+      <div class="btnrow"><button class="btn ghost sm block" data-action="back-discuss">Отмена · я передумал</button></div>
+    </div>`;
+  },
+  end(){
+    const e=G.endInfo, civWin=e.winner==='civ';
+    const roster=G.players.map((p,i)=>{
+      const ex=G.eliminated.find(x=>x.i===i);
+      return `<div class="rrow"><span class="seat">${i+1}</span><div class="rn"><b>${esc(p.name)}</b><small>${ex?'изгнан · раунд '+ex.round:'выжил'}</small></div><span class="badge ${p.role}">${p.role==='spy'?'ШПИОН':'МИРНЫЙ'}</span></div>`;
+    }).join('');
+    return `
+    <div class="banner ${e.winner} in" style="--d:0">${corners}
+      <div class="crown">${I.crown}</div>
+      <div class="mono-note" style="margin-bottom:6px">Партия окончена</div>
+      <h2>${civWin?'Мирные победили':'Шпионы победили'}</h2>
+      <p>${esc(e.reason)}</p>
+    </div>
+    ${G.wordMode?`<div class="wordreveal in" style="--d:1"><div class="roleword-label">Секретное слово было</div><div class="roleword">${esc(G.secret.word)}</div><div class="mono-note" style="margin-top:6px">${G.secret.emoji} ${esc(G.secret.catLabel)}</div></div>`:''}
+    <div class="roster in" style="--d:2">${roster}</div>
+    <div class="stats in" style="--d:3">
+      <div class="stat"><b>${e.rounds}</b><span>${plural(e.rounds,'раунд','раунда','раундов')}</span></div>
+      <div class="stat"><b>${G.eliminated.length}</b><span>изгнано</span></div>
+      <div class="stat"><b>${fmt(e.ms/1000)}</b><span>время</span></div>
+    </div>
+    <div class="in" style="--d:4;margin-top:18px">
+      <button class="btn primary block" data-action="rematch">${I.refresh} Реванш · те же игроки</button>
+      <div class="btnrow"><button class="btn ghost sm block" data-action="to-setup">${I.plus} Новая партия</button></div>
+    </div>`;
+  }
+};
+
+/* ================= МОНТИРОВАНИЕ / РЕНДЕР ================= */
+const PHASE={setup:()=>'НАБОР',deal:()=>`РАЗДАЧА ${G.dealIdx+1}/${G.players.length}`,ready:()=>'ГОТОВО',discuss:()=>`РАУНД ${G.round}`,vote:()=>'ГОЛОС',elim:()=>'ВЕРДИКТ',guesspass:()=>'РИСК',guess:()=>'РИСК',end:()=>'ИТОГ'};
+const ACTIVE=new Set(['deal','ready','discuss','vote','elim','guesspass','guess']);
+const screenEl=$('#screen');
+
+function renderHeader(){
+  $('#phaseBadge').textContent=PHASE[G.screen]();
+  $('#resetBtn').classList.toggle('hidden',!ACTIVE.has(G.screen));
+  const sb=$('#soundBtn');
+  sb.innerHTML=G.sound?I.sndOn:I.sndOff;
+  sb.setAttribute('aria-pressed',String(G.sound));
+  sb.setAttribute('aria-label',G.sound?'Звук включён — выключить':'Звук выключен — включить');
+  sb.classList.toggle('off',!G.sound);
+}
+function clearTransients(){
+  clearInterval(G.promptTimer); G.promptTimer=null;
+  clearTimeout(G.stampTO); clearTimeout(G.fxTO);
+  if(G.timer.raf){ cancelAnimationFrame(G.timer.raf); G.timer.raf=null; }
+  if(G.screen!=='end') Confetti.stop();
+}
+const MOUNT={
+  deal(){ if(!G.revealed) G.lockUntil=performance.now()+450; },
+  discuss(){
+    const t=G.timer;
+    if(t.left<=0){ t.left=60; t.total=Math.max(t.total,60); }
+    t.running=true; t.last=performance.now(); t.lastWhole=Math.ceil(t.left);
+    paintTimer(); updateToggleBtn();
+    t.raf=requestAnimationFrame(timerLoop);
+    G.promptTimer=setInterval(()=>{ if(G.screen==='discuss'){ G.promptIdx++; swapPrompt(); } },8000);
+  },
+  elim(){
+    G.stampTO=setTimeout(()=>{
+      const s=$('#verdictStamp');
+      if(s){ s.classList.add('stamped'); const l=$('#verdictLine'); if(l)l.classList.add('show');
+        AudioFX.play('stamp'); buzz([20,40,60]); }
+    },650);
+  },
+  end(){
+    AudioFX.play(G.endInfo.winner==='civ'?'win':'lose');
+    buzz([30,40,30,40,80]);
+    if(!reducedMotion){
+      const colors=G.endInfo.winner==='civ'?['#2fe6a7','#37c8ff','#ffb020','#f2ecdf','#5b6cff']:['#ff2e4d','#ff4d8d','#ffb020','#c81e3c','#f2ecdf'];
+      setTimeout(()=>{ if(G.screen==='end') Confetti.burst(colors); },200);
+    }
+  }
+};
+function render(){
+  clearTransients();
+  screenEl.innerHTML=VIEWS[G.screen]();
+  renderHeader();
+  window.scrollTo(0,0);
+  if(MOUNT[G.screen]) MOUNT[G.screen]();
+}
+
+/* ================= ИГРОВАЯ ЛОГИКА ================= */
+function startGame(){
+  const roles=shuffle(Array(G.civ).fill('civ').concat(Array(G.spy).fill('spy')));
+  G.players=roles.map((r,i)=>({name:(G.names[i]||'').trim()||('Игрок '+(i+1)),role:r,alive:true}));
+  const catKey=G.category==='mix'?CAT_KEYS[rand(CAT_KEYS.length)]:G.category;
+  const cat=CATS[catKey];
+  G.secret={word:cat.words[rand(cat.words.length)],catKey,catLabel:cat.label,emoji:cat.emoji};
+  G.dealIdx=0; G.revealed=false; G.round=1; G.eliminated=[]; G.voteSel=null;
+  G.elimInfo=null; G.guessSel=null; G.promptIdx=rand(10); G.endInfo=null;
+  G.startedAt=Date.now();
+  G.timer={total:G.minutes*60,left:G.minutes*60,running:false,last:0,lastWhole:G.minutes*60,raf:null};
+  G.screen='deal'; render(); AudioFX.play('pass');
+}
+function doReveal(){
+  G.revealed=true;
+  const card=$('#flipcard');
+  card.classList.add('flipped'); card.setAttribute('aria-pressed','true');
+  $('#dealActions').classList.add('show'); $('#passHint').classList.add('hide');
+  AudioFX.play('flip');
+  const role=G.players[G.dealIdx].role;
+  G.fxTO=setTimeout(()=>AudioFX.play(role==='spy'?'spy':'civ'),280);
+  buzz(role==='spy'?[35,50,35]:25);
+}
+function hideRole(){
+  const last=G.dealIdx>=G.players.length-1;
+  G.revealed=false;
+  if(last) G.screen='ready'; else G.dealIdx++;
+  AudioFX.play('pass'); render();
+}
+function stepCount(k,d){
+  const row=document.querySelector(`[data-row="${k}"]`);
+  const deny=msg=>{ if(row){row.classList.remove('shake');void row.offsetWidth;row.classList.add('shake');} toast(msg); buzz(15); };
+  if(k==='civ'){
+    const nv=G.civ+d;
+    if(nv<2) return deny('Минимум 2 мирных игрока');
+    if(nv>12) return deny('Максимум 12 мирных');
+    if(nv<=G.spy) return deny('Мирных должно быть больше, чем шпионов');
+    G.civ=nv;
+  } else {
+    const nv=G.spy+d;
+    if(nv<1) return deny('Нужен хотя бы один шпион');
+    if(nv>4) return deny('Максимум 4 шпиона');
+    if(nv>=G.civ) return deny('Шпионов должно быть меньше, чем мирных');
+    G.spy=nv;
+  }
+  save(); render();
+}
+function confirmVote(){
+  const i=G.voteSel; if(i==null) return;
+  const p=G.players[i]; p.alive=false;
+  G.eliminated.push({i,role:p.role,round:G.round});
+  const s=aliveSpies(), c=aliveCiv();
+  let outcome;
+  if(s===0) outcome={end:true,winner:'civ',reason:'Все шпионы выведены на чистую воду!'};
+  else if(s>=c) outcome={end:true,winner:'spy',reason:'Шпионов осталось не меньше, чем мирных — город захвачен.'};
+  else outcome={end:false};
+  G.elimInfo={i,role:p.role,spiesLeft:s,outcome};
+  G.voteSel=null; G.screen='elim'; render();
+}
+function finishGame(winner,reason){
+  G.endInfo={winner,reason,rounds:G.round,ms:Date.now()-G.startedAt};
+  G.screen='end'; render();
+}
+function openGuessPass(){
+  const others=CATS[G.secret.catKey].words.filter(w=>w!==G.secret.word);
+  G.guessWords=shuffle([G.secret.word].concat(sample(others,11)));
+  G.guessSel=null; G.screen='guesspass'; render();
+}
+
+/* ================= ОБРАБОТКА ДЕЙСТВИЙ ================= */
+const SILENT=new Set(['card-tap','hide-role','vote-confirm','elim-continue','guess-confirm','start-deal','rematch','redeal','guess-open','start-discuss','reset-do']);
+document.addEventListener('click', e=>{
+  const el=e.target.closest('[data-action]'); if(!el) return;
+  const a=el.dataset.action;
+  if(!SILENT.has(a)) AudioFX.play('tap');
+  switch(a){
+    case 'step': stepCount(el.dataset.k, +el.dataset.d); break;
+    case 'cat': if(G.wordMode){ G.category=el.dataset.k; save(); render(); } break;
+    case 'minutes': G.minutes=+el.dataset.m; save(); render(); break;
+    case 'wordmode': G.wordMode=!G.wordMode; save(); render(); break;
+    case 'start-deal': startGame(); break;
+    case 'card-tap':
+      if(G.screen!=='deal'||performance.now()<G.lockUntil) break;
+      if(!G.revealed) doReveal(); else hideRole();
+      break;
+    case 'hide-role': if(G.revealed) hideRole(); break;
+    case 'redeal': startGame(); toast('Роли перемешаны заново'); break;
+    case 'start-discuss':
+      G.timer.left=G.minutes*60; G.timer.total=G.minutes*60;
+      G.screen='discuss'; render(); AudioFX.play('select');
+      break;
+    case 'timer-toggle':
+      G.timer.running=!G.timer.running; G.timer.last=performance.now();
+      paintTimer(); updateToggleBtn(); break;
+    case 'timer-add': addMinute(); break;
+    case 'timeout-add': addMinute(); break;
+    case 'prompt-next': G.promptIdx++; swapPrompt(); break;
+    case 'to-vote': closeModal(); G.screen='vote'; render(); break;
+    case 'back-discuss': closeModal(); G.screen='discuss'; render(); break;
+    case 'vote-sel': {
+      const i=+el.dataset.i; G.voteSel=i;
+      document.querySelectorAll('.vote-card').forEach(c=>c.classList.toggle('selected',+c.dataset.i===i));
+      const b=$('#voteConfirm'); b.disabled=false;
+      b.innerHTML=`${I.x} Изгнать · ${playerName(i)}`;
+      AudioFX.play('select'); buzz(10);
+      break;
+    }
+    case 'vote-confirm': confirmVote(); break;
+    case 'elim-continue': {
+      const o=G.elimInfo.outcome;
+      if(o.end) finishGame(o.winner,o.reason);
+      else {
+        G.round++; G.timer.left=G.minutes*60; G.timer.total=G.minutes*60;
+        G.screen='discuss'; render();
+        toast(`Раунд ${G.round}: шпион ещё среди вас`);
+      }
+      break;
+    }
+    case 'guess-pass': openGuessPass(); break;
+    case 'guess-open': G.screen='guess'; render(); AudioFX.play('flip'); break;
+    case 'guess-sel': {
+      const w=+el.dataset.w; G.guessSel=w;
+      document.querySelectorAll('.guess-word').forEach(c=>c.classList.toggle('selected',+c.dataset.w===w));
+      $('#guessConfirm').disabled=false;
+      AudioFX.play('select'); buzz(10);
+      break;
+    }
+    case 'guess-confirm': {
+      if(G.guessSel==null) break;
+      const w=G.guessWords[G.guessSel];
+      if(w===G.secret.word) finishGame('spy',`Шпион назвал слово «${w}» — точно в цель!`);
+      else finishGame('civ',`Шпион ошибся: «${w}». Настоящее слово — «${G.secret.word}».`);
+      break;
+    }
+    case 'rematch': startGame(); toast('Реванш! Роли перемешаны'); break;
+    case 'to-setup': G.screen='setup'; render(); break;
+    case 'sound':
+      G.sound=!G.sound; save(); renderHeader();
+      if(G.sound) AudioFX.play('select');
+      toast(G.sound?'Звук включён':'Звук выключен');
+      break;
+    case 'rules': openModal(rulesHTML()); break;
+    case 'reset-ask':
+      openModal(`<h3 style="color:var(--red)">Сбросить партию?</h3><p class="msub">Роли и прогресс будут потеряны. Настройки и имена сохранятся.</p>
+        <div class="btnrow"><button class="btn ghost" data-action="close-modal" data-autofocus>Отмена</button>
+        <button class="btn primary" data-action="reset-do">${I.refresh} Сбросить</button></div>`);
+      break;
+    case 'reset-do': closeModal(); G.screen='setup'; render(); toast('Партия сброшена'); break;
+    case 'close-modal': closeModal(); break;
+  }
+});
+document.addEventListener('input', e=>{
+  const t=e.target;
+  if(t.matches('[data-name]')){ G.names[+t.dataset.name]=t.value.slice(0,16); save(); }
+});
+document.addEventListener('keydown', e=>{
+  if(e.key==='Escape'&&modalOpen()){ closeModal(); return; }
+  if(e.key==='Tab'&&modalOpen()){
+    const f=[...modalRoot.querySelectorAll('button,[href],input')].filter(x=>!x.disabled);
+    if(!f.length) return;
+    const first=f[0], last=f[f.length-1];
+    if(e.shiftKey&&document.activeElement===first){ e.preventDefault(); last.focus(); }
+    else if(!e.shiftKey&&document.activeElement===last){ e.preventDefault(); first.focus(); }
+    return;
+  }
+  if(e.code==='Space'&&G.screen==='discuss'&&!modalOpen()&&!/INPUT|BUTTON|TEXTAREA/.test(document.activeElement.tagName)){
+    e.preventDefault(); G.timer.running=!G.timer.running; G.timer.last=performance.now();
+    paintTimer(); updateToggleBtn(); AudioFX.play('tap');
+  }
+});
+/* Приватность: свернули экран — роль прячется */
+document.addEventListener('visibilitychange', ()=>{
+  if(!document.hidden) return;
+  if(G.screen==='deal'&&G.revealed){
+    G.revealed=false;
+    const c=$('#flipcard'); if(c){c.classList.remove('flipped');c.setAttribute('aria-pressed','false');}
+    const a=$('#dealActions'); if(a)a.classList.remove('show');
+    const h=$('#passHint'); if(h)h.classList.remove('hide');
+    G.lockUntil=performance.now()+350;
+    toast('Роль скрыта: экран был свёрнут');
+  } else if(G.screen==='guess'){
+    G.screen='guesspass'; render();
+  }
+});
+
+/* ================= СТАРТ ================= */
+$('#rulesBtn').innerHTML=I.help;
+$('#resetBtn').innerHTML=I.refresh;
+load();
+Confetti.resize();
+render();
+</script>
+</body>
+</html>
