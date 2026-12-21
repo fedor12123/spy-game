@@ -190,23 +190,29 @@ h2{font:900 clamp(21px,6.4vw,30px)/1.18 var(--disp);margin:8px 0 4px;overflow-wr
 .switch.on{background:linear-gradient(135deg,rgba(47,230,167,.25),rgba(55,200,255,.2));border-color:var(--green)}
 .switch.on i{left:27px;background:var(--green);box-shadow:0 0 14px rgba(47,230,167,.7)}
 
-/* ============ РАЗДАЧА / КАРТА ============ */
+/* ============ РАЗДАЧА / КАРТА (ИСПРАВЛЕНО) ============ */
 .segs{display:flex;gap:3px;margin:14px 0 16px}
 .seg{flex:1;height:5px;border-radius:3px;background:rgba(154,163,192,.15)}
 .seg.done{background:linear-gradient(90deg,var(--red),var(--amber))}
 .seg.cur{background:var(--cyan);animation:segPulse 1.2s ease-in-out infinite}
 @keyframes segPulse{50%{opacity:.35}}
 .passname{font:900 clamp(26px,9vw,42px)/1.1 var(--disp);overflow-wrap:anywhere;margin:2px 0 4px}
-.flipcard{display:block;width:100%;height:min(52vh,420px);min-height:330px;perspective:1300px;margin-top:14px;user-select:none;-webkit-user-select:none}
-.flip-inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .65s cubic-bezier(.25,.8,.25,1)}
-.flipcard.flipped .flip-inner{transform:rotateY(180deg)}
-.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:20px;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px 20px;text-align:center;overflow:hidden}
+
+/* Контейнер карты - фиксированная высота для стабильности */
+.flipcard{display:block;width:100%;height:min(50vh, 400px);min-height:320px;perspective:1500px;margin-top:14px;user-select:none;-webkit-user-select:none; cursor: pointer;}
+.flip-inner{position:relative;width:100%;height:100%;transition:transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1); transform-style: preserve-3d;}
+.flipcard.flipped .flip-inner{transform:rotateY(180deg);}
+
+/* Лицевая и обратная стороны */
+.face{position:absolute;inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; border-radius:20px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px 20px;text-align:center;overflow:hidden; width: 100%; height: 100%;}
+  
 .face.back{border:1px solid transparent;
   background:linear-gradient(160deg,#141a33,#0d1226 60%,#131024) padding-box,
     linear-gradient(150deg,rgba(55,200,255,.5),rgba(91,108,255,.25) 50%,rgba(255,46,77,.5)) border-box;
-  box-shadow:0 22px 60px rgba(3,5,12,.6)}
-.face.front{transform:rotateY(180deg)}
+  box-shadow:0 22px 60px rgba(3,5,12,.6); z-index: 2;}
+  
+.face.front{transform:rotateY(180deg); z-index: 1;}
 .face.front.civ{border:1px solid rgba(47,230,167,.5);
   background:linear-gradient(165deg,#0f2233,#0c1a2a 55%,#102030);
   box-shadow:0 22px 60px rgba(3,5,12,.6),0 0 44px rgba(47,230,167,.14) inset}
@@ -214,6 +220,7 @@ h2{font:900 clamp(21px,6.4vw,30px)/1.18 var(--disp);margin:8px 0 4px;overflow-wr
   background:linear-gradient(165deg,#2a0f1c,#1a0b18 55%,#240d16);
   animation:spyPulse 2.2s ease-in-out infinite}
 @keyframes spyPulse{50%{box-shadow:0 22px 60px rgba(3,5,12,.6),0 0 60px rgba(255,46,77,.3) inset}}
+
 .face .fp{width:118px;height:130px;color:var(--cyan);opacity:.9;filter:drop-shadow(0 0 14px rgba(55,200,255,.45))}
 .face .fp.red{color:var(--red);filter:drop-shadow(0 0 14px rgba(255,46,77,.5))}
 .scan{position:absolute;left:9%;right:9%;height:2px;border-radius:2px;
@@ -235,12 +242,14 @@ h2{font:900 clamp(21px,6.4vw,30px)/1.18 var(--disp);margin:8px 0 4px;overflow-wr
 .rolehint{font-size:12.5px;color:var(--dim);max-width:30ch}
 .catchip{font:600 11px var(--mono);letter-spacing:.1em;color:var(--cyan);border:1px solid rgba(55,200,255,.4);
   padding:5px 11px;border-radius:99px;background:rgba(55,200,255,.07)}
-.deal-actions{opacity:0;transform:translateY(10px);pointer-events:none;transition:.3s;margin-top:16px}
-.deal-actions.show{opacity:1;transform:none;pointer-events:auto}
+
+/* Кнопка скрытия - сделана огромной и всегда внизу */
+.deal-actions{margin-top:20px; width: 100%; opacity: 0; pointer-events: none; transition: opacity 0.3s; transform: translateY(10px);}
+.deal-actions.show{opacity:1; pointer-events: auto; transform: translateY(0);}
 .pass-hint{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:16px;
   font:500 11px var(--mono);letter-spacing:.1em;color:var(--dim2);text-transform:uppercase;transition:.25s;text-align:center}
 .pass-hint .ic{width:16px;height:16px;color:var(--amber)}
-.pass-hint.hide{opacity:0}
+.pass-hint.hide{opacity:0; height: 0; margin: 0; overflow: hidden;}
 
 /* ============ ОБСУЖДЕНИЕ / ТАЙМЕР ============ */
 .timerbox{position:relative;width:min(72vw,268px);margin:18px auto 6px}
@@ -748,18 +757,23 @@ const VIEWS = {
     return `
     <div class="in" style="--d:0"><div class="kicker">Раздача · ${G.dealIdx+1} / ${n}</div><div class="segs">${segs}</div>
       <div class="mono-note">Передай телефон</div><div class="passname">${esc(p.name)}</div></div>
-    <button class="flipcard in" style="--d:1" id="flipcard" data-action="card-tap" aria-pressed="false" aria-label="Карта роли: нажми, чтобы открыть">
-      <span class="flip-inner">
-        <span class="face back">${corners}<i class="scan"></i>
+    
+    <!-- КАРТОЧКА РОЛИ -->
+    <div class="flipcard in" style="--d:1" id="flipcard" data-action="card-tap" aria-pressed="false" aria-label="Карта роли: нажми, чтобы открыть">
+      <div class="flip-inner">
+        <div class="face back">${corners}<i class="scan"></i>
           <span class="stamp amber mini">Сов. секретно</span>${FP()}
           <span class="tapline">Нажми, чтобы узнать роль</span>
-          <span class="mono-note">Досье №${String(G.dealIdx+1).padStart(3,'0')}</span></span>
-        <span class="face front ${p.role}">${corners}${front}</span>
-      </span>
-    </button>
+          <span class="mono-note">Досье №${String(G.dealIdx+1).padStart(3,'0')}</span></div>
+        <div class="face front ${p.role}">${corners}${front}</div>
+      </div>
+    </div>
+
     <div class="pass-hint" id="passHint">${I.eyeoff} Смотри экран один. Остальные — отвернулись.</div>
+    
+    <!-- КНОПКА СКРЫТИЯ (ПОЯВЛЯЕТСЯ ПОСЛЕ ПЕРЕВОРОТА) -->
     <div class="deal-actions" id="dealActions">
-      <button class="btn ${p.role==='spy'?'primary':'green'} block" data-action="hide-role">${I.eyeoff} ${last?'Завершить раздачу':'Скрыть и передать дальше'}</button>
+      <button class="btn ${p.role==='spy'?'primary':'green'} block" data-action="hide-role" style="font-size: 14px; padding: 20px;">🔒 Я ПОСМОТРЕЛ. СКРЫТЬ И ПЕРЕДАТЬ ➔</button>
     </div>`;
   },
   ready(){
@@ -775,7 +789,7 @@ const VIEWS = {
       <ol class="rulelist">
         <li><span class="num">1</span><span>Задавайте вопросы <b>по кругу</b> — по одному каждому.</span></li>
         <li><span class="num">2</span><span>${G.wordMode?'Шпион блефует и пытается <b>вычислить слово</b>.':'Шпион притворяется мирным и уводит подозрения.'}</span></li>
-        <li><span class="num">3</span><span>${G.wordMode?'<b>Слово вслух не называть!</b> category знают все, слово — только мирные.'.replace('category','Категория'):'После таймера — голосование и изгнание подозреваемого.'}</span></li>
+        <li><span class="num">3</span><span>${G.wordMode?'<b>Слово вслух не называть!</b> Категорию знают все, слово — только мирные.':'После таймера — голосование и изгнание подозреваемого.'}</span></li>
       </ol>
     </section>
     <div class="in" style="--d:2;margin-top:18px">
@@ -918,7 +932,10 @@ function clearTransients(){
   if(G.screen!=='end') Confetti.stop();
 }
 const MOUNT={
-  deal(){ if(!G.revealed) G.lockUntil=performance.now()+450; },
+  deal(){ 
+    // Блокируем случайные клики на 500мс при появлении экрана
+    G.lockUntil=performance.now()+500; 
+  },
   discuss(){
     const t=G.timer;
     if(t.left<=0){ t.left=60; t.total=Math.max(t.total,60); }
@@ -964,22 +981,35 @@ function startGame(){
   G.timer={total:G.minutes*60,left:G.minutes*60,running:false,last:0,lastWhole:G.minutes*60,raf:null};
   G.screen='deal'; render(); AudioFX.play('pass');
 }
+
+// ИСПРАВЛЕННАЯ ЛОГИКА ПЕРЕВОРОТА
 function doReveal(){
   G.revealed=true;
   const card=$('#flipcard');
-  card.classList.add('flipped'); card.setAttribute('aria-pressed','true');
-  $('#dealActions').classList.add('show'); $('#passHint').classList.add('hide');
+  card.classList.add('flipped'); 
+  card.setAttribute('aria-pressed','true');
+  
+  // Показываем кнопку скрытия
+  const actions = $('#dealActions');
+  if(actions) actions.classList.add('show');
+  
+  const hint = $('#passHint');
+  if(hint) hint.classList.add('hide');
+  
   AudioFX.play('flip');
   const role=G.players[G.dealIdx].role;
   G.fxTO=setTimeout(()=>AudioFX.play(role==='spy'?'spy':'civ'),280);
   buzz(role==='spy'?[35,50,35]:25);
 }
+
 function hideRole(){
   const last=G.dealIdx>=G.players.length-1;
   G.revealed=false;
   if(last) G.screen='ready'; else G.dealIdx++;
-  AudioFX.play('pass'); render();
+  AudioFX.play('pass'); 
+  render();
 }
+
 function stepCount(k,d){
   const row=document.querySelector(`[data-row="${k}"]`);
   const deny=msg=>{ if(row){row.classList.remove('shake');void row.offsetWidth;row.classList.add('shake');} toast(msg); buzz(15); };
@@ -1026,17 +1056,35 @@ document.addEventListener('click', e=>{
   const el=e.target.closest('[data-action]'); if(!el) return;
   const a=el.dataset.action;
   if(!SILENT.has(a)) AudioFX.play('tap');
+  
   switch(a){
     case 'step': stepCount(el.dataset.k, +el.dataset.d); break;
     case 'cat': if(G.wordMode){ G.category=el.dataset.k; save(); render(); } break;
     case 'minutes': G.minutes=+el.dataset.m; save(); render(); break;
     case 'wordmode': G.wordMode=!G.wordMode; save(); render(); break;
     case 'start-deal': startGame(); break;
+    
+    // ИСПРАВЛЕННЫЙ КЛИК ПО КАРТЕ
     case 'card-tap':
-      if(G.screen!=='deal'||performance.now()<G.lockUntil) break;
-      if(!G.revealed) doReveal(); else hideRole();
+      // Если экран только что появился (защита от случайного клика при передаче)
+      if(performance.now() < G.lockUntil) return;
+      
+      if(G.screen === 'deal') {
+        if(!G.revealed) {
+          doReveal();
+        } else {
+          // Если карта уже открыта, клик по ней тоже скрывает её (для удобства)
+          hideRole();
+        }
+      } else if (G.screen === 'guesspass') {
+         G.screen='guess'; render(); AudioFX.play('flip');
+      }
       break;
-    case 'hide-role': if(G.revealed) hideRole(); break;
+      
+    case 'hide-role': 
+      if(G.revealed) hideRole(); 
+      break;
+      
     case 'redeal': startGame(); toast('Роли перемешаны заново'); break;
     case 'start-discuss':
       G.timer.left=G.minutes*60; G.timer.total=G.minutes*60;
@@ -1102,10 +1150,12 @@ document.addEventListener('click', e=>{
     case 'close-modal': closeModal(); break;
   }
 });
+
 document.addEventListener('input', e=>{
   const t=e.target;
   if(t.matches('[data-name]')){ G.names[+t.dataset.name]=t.value.slice(0,16); save(); }
 });
+
 document.addEventListener('keydown', e=>{
   if(e.key==='Escape'&&modalOpen()){ closeModal(); return; }
   if(e.key==='Tab'&&modalOpen()){
@@ -1121,6 +1171,7 @@ document.addEventListener('keydown', e=>{
     paintTimer(); updateToggleBtn(); AudioFX.play('tap');
   }
 });
+
 /* Приватность: свернули экран — роль прячется */
 document.addEventListener('visibilitychange', ()=>{
   if(!document.hidden) return;
@@ -1129,7 +1180,7 @@ document.addEventListener('visibilitychange', ()=>{
     const c=$('#flipcard'); if(c){c.classList.remove('flipped');c.setAttribute('aria-pressed','false');}
     const a=$('#dealActions'); if(a)a.classList.remove('show');
     const h=$('#passHint'); if(h)h.classList.remove('hide');
-    G.lockUntil=performance.now()+350;
+    G.lockUntil=performance.now()+500;
     toast('Роль скрыта: экран был свёрнут');
   } else if(G.screen==='guess'){
     G.screen='guesspass'; render();
